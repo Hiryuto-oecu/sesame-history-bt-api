@@ -1,15 +1,16 @@
 # SESAME Bluetooth History Server
 
-A Web/API server built with Python (FastAPI) that communicates with CANDY HOUSE's **SESAME 5** smart lock series over Bluetooth Low Energy (BLE) to retrieve, log, and host lock/unlock operation history locally.
+A Web/API server built with Python (FastAPI) that communicates with CANDY HOUSE's **SESAME 5** smart lock series over Bluetooth Low Energy (BLE) to monitor status changes and log lock/unlock history locally in real-time.
 
 [日本語のセットアップ手順はこちら (README.ja.md)](README.ja.md)
 
 ---
 
 ### Features
-*   **Local History Sync**: Periodically connects to the Sesame device via BLE, pulls new history logs, saves them to a local SQLite database, and clears them from the device's flash memory.
+*   **Real-Time Status Monitoring**: Keeps a constant BLE connection to the Sesame device, listens for state changes (locked/unlocked) in real-time, and records them to a local SQLite database.
+*   **Zero App Impact**: Does **not** delete any history records from the lock's flash memory, ensuring that the official mobile app and official cloud history remain completely unaffected and synchronized.
 *   **Fast API Response**: Decouples slow BLE operations from API calls by serving history directly from the local DB.
-*   **Premium Web UI**: Features a beautiful glassmorphism dark-mode dashboard to monitor history and trigger manual synchronization.
+*   **Premium Web UI**: Features a beautiful glassmorphism dark-mode dashboard to monitor history and view device connection status.
 *   **Multi-Platform Support**: Fully compatible with both **Windows** and **macOS**.
 
 ---
@@ -65,4 +66,4 @@ SESAME_SECRET_KEY=your_secret_key_hex
 
 #### 4. Access the Dashboard
 Restart the server (via `run.bat` or `run.sh`) and open **`http://localhost:8000/`** in your browser.
-Click **"Sync Now"** to pull logs for the first time.
+The server will now automatically record lock and unlock events in real-time as they happen.

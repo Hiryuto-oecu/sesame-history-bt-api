@@ -154,12 +154,11 @@ async def scan_sesame_devices(timeout: int = 10) -> List[Dict[str, Any]]:
     logger.info(f"Scanning for SESAME devices (timeout={timeout}s)...")
     found_devices = []
     
-    # gomalock は UUID_SERVICE = "0000fd81-0000-1000-8000-00805f9b34fb" を使用
-    # ここでは BleakScanner を使って周辺をスキャンし、製造元データ等からセサミデバイスを絞り込みます
     try:
-        from gomalock._scanner import scan_devices
-        devices = await scan_devices(timeout=timeout)
-        for dev in devices:
+        from gomalock._scanner import SesameScanner
+        # SesameScanner.discover は dict[str, ScannedSesameDevice] を返します
+        devices_dict = await SesameScanner.discover(timeout=timeout)
+        for dev in devices_dict.values():
             found_devices.append({
                 "address": dev.address,
                 "model": dev.advertisement_data.product_model.name,
@@ -168,7 +167,5 @@ async def scan_sesame_devices(timeout: int = 10) -> List[Dict[str, Any]]:
             })
     except Exception as e:
         logger.error(f"BLE Scan failed: {e}")
-        # フォールバックとして通常の BleakScanner も考慮可能ですが、
-        # gomalockのscan_devicesが機能すればそちらが最も正確です。
         
     return found_devices
