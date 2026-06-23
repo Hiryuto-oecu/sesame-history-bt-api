@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SESAME History Dashboard</title>
+    <!-- Google Fonts の読み込み -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+    <!-- FontAwesomeの読み込み（アイコン用） -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #020617 100%);
+            --panel-bg: rgba(30, 41, 59, 0.45);
+            --panel-border: rgba(255, 255, 255, 0.08);
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --accent-glow: radial-gradient(circle at 50% -20%, rgba(99, 102, 241, 0.15) 0%, rgba(99, 102, 241, 0) 80%);
+            
+            /* Status Colors */
+            --color-lock: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            --color-unlock: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            --color-other: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+            --color-error: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-gradient);
+            background-attachment: fixed;
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            padding: 2rem 1rem;
+            overflow-y: scroll;
+        }
+
+        /* スクロールバーのカスタマイズ */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.5);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(99, 102, 241, 0.3);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(99, 102, 241, 0.5);
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+            position: relative;
+        }
+
+        /* 背景の光彩エフェクト */
+        .glow-effect {
+            position: absolute;
+            top: -10%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80%;
+            height: 400px;
+            background: var(--accent-glow);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* ヘッダー */
+        header {
+            position: relative;
+            z-index: 1;
+            margin-bottom: 2rem;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 2.5rem;
+            font-weight: 800;
+            background: linear-gradient(to right, #f8fafc, #818cf8, #c084fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+            letter-spacing: -0.03em;
+        }
+
+        .subtitle {
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        /* ステータスセクション */
+        .status-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        .status-card {
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-radius: 16px;
+            padding: 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .status-card:hover {
+            transform: translateY(-2px);
+            border-color: rgba(99, 102, 241, 0.25);
+            box-shadow: 0 10px 20px -10px rgba(0, 0, 0, 0.5);
+        }
+
+        .status-icon-wrapper {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            background: rgba(99, 102, 241, 0.15);
+            border: 1px solid rgba(99, 102, 241, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+            color: #818cf8;
+        }
+
+        .status-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .status-label {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.25rem;
+        }
+
+        .status-value {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .status-value.connected {
+            color: #34d399;
+        }
+        .status-value.unconfigured {
+            color: #fb7185;
+        }
+
+        /* 履歴コンテンツパネル */
+        .content-panel {
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 24px;
+            padding: 2rem;
+            position: relative;
+            z-index: 1;
+            box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.6);
+        }
+
+        /* コントロールヘッダー */
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            padding-bottom: 1.25rem;
+        }
+
+        .panel-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        /* ボタン */
+        .btn {
+            font-family: inherit;
+            font-weight: 500;
+            font-size: 0.875rem;
+            padding: 0.625rem 1.25rem;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            border: none;
+            outline: none;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+            color: white;
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(79, 70, 229, 0.4);
+            filter: brightness(1.1);
+        }
+
+        .btn-primary:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        /* タイムライン表示 */
+        .history-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .history-item {
+            background: rgba(30, 41, 59, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            border-radius: 16px;
+            padding: 1.25rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.2s ease;
+            animation: fadeIn 0.4s ease-out both;
+        }
+
+        .history-item:hover {
+            background: rgba(30, 41, 59, 0.55);
+            border-color: rgba(255, 255, 255, 0.08);
+            transform: scale(1.005);
+        }
+
+        .item-main {
+            display: flex;
+            align-items: center;
+            gap: 1.25rem;
+        }
+
+        .status-badge {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.15rem;
+            color: white;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+        }
+
+        .status-badge.lock {
+            background: var(--color-lock);
+        }
+        .status-badge.unlock {
+            background: var(--color-unlock);
+        }
+        .status-badge.other {
+            background: var(--color-other);
+        }
+        .status-badge.error {
+            background: var(--color-error);
+        }
+
+        .item-details {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .item-title-row {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .item-action-name {
+            font-weight: 600;
+            font-size: 1rem;
+        }
+
+        .item-tag {
+            font-size: 0.75rem;
+            padding: 0.15rem 0.5rem;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 6px;
+            color: var(--text-secondary);
+        }
+
+        .item-subtext {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .item-time-info {
+            text-align: right;
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .item-time {
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        .item-date {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        /* アニメーションとプレースホルダー */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .loading-spinner {
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: var(--text-secondary);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .empty-state i {
+            font-size: 3rem;
+            color: rgba(99, 102, 241, 0.3);
+            margin-bottom: 0.5rem;
+        }
+
+        /* レスポンシブ */
+        @media (max-width: 600px) {
+            .history-item {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 1rem;
+            }
+            .item-time-info {
+                text-align: left;
+                border-top: 1px solid rgba(255, 255, 255, 0.05);
+                width: 100%;
+                padding-top: 0.75rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="glow-effect"></div>
+        
+        <!-- ヘッダー部 -->
+        <header>
+            <h1>SESAME Bluetooth Server</h1>
+            <div class="subtitle">
+                <i class="fa-brands fa-bluetooth"></i>
+                <span>スマートロック開閉履歴モニター</span>
+            </div>
+        </header>
+
+        <!-- ステータス表示パネル -->
+        <section class="status-grid">
+            <!-- 接続状況 -->
+            <div class="status-card">
+                <div class="status-icon-wrapper">
+                    <i class="fa-solid fa-signal"></i>
+                </div>
+                <div class="status-info">
+                    <span class="status-label">デバイス設定</span>
+                    <span id="stat-device" class="status-value">取得中...</span>
+                </div>
+            </div>
+            
+            <!-- 総履歴数 -->
+            <div class="status-card">
+                <div class="status-icon-wrapper">
+                    <i class="fa-solid fa-database"></i>
+                </div>
+                <div class="status-info">
+                    <span class="status-label">保存済み履歴</span>
+                    <span id="stat-records" class="status-value">0 件</span>
+                </div>
+            </div>
+
+            <!-- 同期インターバル -->
+            <div class="status-card">
+                <div class="status-icon-wrapper">
+                    <i class="fa-solid fa-clock"></i>
+                </div>
+                <div class="status-info">
+                    <span class="status-label">同期設定</span>
+                    <span id="stat-interval" class="status-value">-</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- メインパネル (履歴一覧) -->
+        <main class="content-panel">
+            <div class="panel-header">
+                <div class="panel-title">
+                    <i class="fa-solid fa-list-ul" style="color: #818cf8;"></i>
+                    <h2>開閉履歴タイムライン</h2>
+                </div>
+                <button id="btn-sync" class="btn btn-primary" onclick="triggerSync()">
+                    <i class="fa-solid fa-rotate"></i>
+                    <span>今すぐ同期</span>
+                </button>
+            </div>
+
+            <div id="history-container">
+                <!-- ここに履歴がJSで動的に挿入されます -->
+                <div class="empty-state">
+                    <i class="fa-solid fa-circle-notch loading-spinner"></i>
+                    <p>データを読み込んでいます...</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        let isSyncing = false;
+
+        // ドキュメント読み込み完了時にデータを取得
+        document.addEventListener('DOMContentLoaded', () => {
+            fetchStatus();
+            fetchHistory();
+        });
+
+        // サーバーのステータス情報を取得する
+        async function fetchStatus() {
+            try {
+                const response = await fetch('/api/status');
+                const data = await response.json();
+                
+                const deviceEl = document.getElementById('stat-device');
+                if (data.mac_address === "00:00:00:00:00:00") {
+                    deviceEl.innerText = "未設定 (.envを確認)";
+                    deviceEl.className = "status-value unconfigured";
+                } else {
+                    deviceEl.innerText = data.mac_address;
+                    deviceEl.className = "status-value connected";
+                }
+
+                document.getElementById('stat-records').innerText = `${data.total_records} 件`;
+                document.getElementById('stat-interval').innerText = `${data.sync_interval}秒ごと`;
+            } catch (error) {
+                console.error("ステータスの取得に失敗:", error);
+            }
+        }
+
+        // 履歴一覧を取得する
+        async function fetchHistory() {
+            try {
+                const response = await fetch('/api/history?limit=100');
+                const history = await response.json();
+                renderHistory(history);
+            } catch (error) {
+                console.error("履歴データの取得に失敗:", error);
+                showEmptyState(true);
+            }
+        }
+
+        // 履歴をHTMLとしてレンダリングする
+        function renderHistory(items) {
+            const container = document.getElementById('history-container');
+            
+            if (!items || items.length === 0) {
+                showEmptyState(false);
+                return;
+            }
+
+            container.innerHTML = '<div class="history-list"></div>';
+            const list = container.querySelector('.history-list');
+
+            items.forEach((item, index) => {
+                const dateObj = new Date(item.timestamp * 1000);
+                const dateStr = dateObj.toLocaleDateString('ja-JP', { year: 'numeric', month: '2-digit', day: '2-digit' });
+                const timeStr = dateObj.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                
+                // 施錠・解錠の状態判定
+                let badgeClass = 'other';
+                let iconClass = 'fa-solid fa-key';
+                
+                const typeName = item.history_type_name || '';
+                
+                if (typeName.includes('施錠') && !typeName.includes('失敗')) {
+                    badgeClass = 'lock';
+                    iconClass = 'fa-solid fa-lock';
+                } else if (typeName.includes('解錠')) {
+                    badgeClass = 'unlock';
+                    iconClass = 'fa-solid fa-lock-open';
+                } else if (typeName.includes('失敗') || typeName.includes('エラー')) {
+                    badgeClass = 'error';
+                    iconClass = 'fa-solid fa-triangle-exclamation';
+                }
+
+                // タグの表示判定
+                const tagHtml = item.history_tag ? `<span class="item-tag">${escapeHtml(item.history_tag)}</span>` : '';
+
+                const itemHtml = `
+                    <div class="history-item" style="animation-delay: ${index * 0.03}s">
+                        <div class="item-main">
+                            <div class="status-badge ${badgeClass}">
+                                <i class="${iconClass}"></i>
+                            </div>
+                            <div class="item-details">
+                                <div class="item-title-row">
+                                    <span class="item-action-name">${escapeHtml(typeName)}</span>
+                                    ${tagHtml}
+                                </div>
+                                <span class="item-subtext">レコードID: ${item.id}</span>
+                            </div>
+                        </div>
+                        <div class="item-time-info">
+                            <span class="item-time">${timeStr}</span>
+                            <span class="item-date">${dateStr}</span>
+                        </div>
+                    </div>
+                `;
+                list.insertAdjacentHTML('beforeend', itemHtml);
+            });
+        }
+
+        // エンプティステートを表示する
+        function showEmptyState(isError = false) {
+            const container = document.getElementById('history-container');
+            if (isError) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fa-solid fa-triangle-exclamation" style="color: #ef4444;"></i>
+                        <p>履歴データの読み込みに失敗しました。</p>
+                        <span style="font-size: 0.8rem; color: var(--text-secondary);">サーバーとの通信状態やBluetoothログを確認してください。</span>
+                    </div>
+                `;
+            } else {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <p>開閉履歴データがまだありません。</p>
+                        <span style="font-size: 0.8rem; color: var(--text-secondary);">「今すぐ同期」を押して、SESAMEロックからデータを取得してください。</span>
+                    </div>
+                `;
+            }
+        }
+
+        // 手動同期をトリガーする
+        async function triggerSync() {
+            if (isSyncing) return;
+            
+            isSyncing = true;
+            const btn = document.getElementById('btn-sync');
+            const icon = btn.querySelector('i');
+            const text = btn.querySelector('span');
+            
+            btn.disabled = true;
+            icon.className = "fa-solid fa-circle-notch loading-spinner";
+            text.innerText = "同期中...";
+            
+            try {
+                const response = await fetch('/api/sync', { method: 'POST' });
+                const data = await response.json();
+                
+                if (response.ok) {
+                    // 同期成功
+                    alert(`同期完了: ${data.synchronized_count} 件の新しい履歴を取得しました。`);
+                    await fetchStatus();
+                    await fetchHistory();
+                } else {
+                    alert(`同期エラー: ${data.detail || "Bluetooth接続に失敗しました。"}`);
+                }
+            } catch (error) {
+                console.error("手動同期エラー:", error);
+                alert("手動同期リクエストに失敗しました。サーバーが起動しているか確認してください。");
+            } finally {
+                isSyncing = false;
+                btn.disabled = false;
+                icon.className = "fa-solid fa-rotate";
+                text.innerText = "今すぐ同期";
+            }
+        }
+
+        // エスケープ処理（XSS防止）
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+    </script>
+</body>
+</html>

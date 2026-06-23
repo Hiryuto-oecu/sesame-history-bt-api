@@ -1,0 +1,23 @@
+# Python virtual environment
+venv/
+.venv/
+env/
+ENV/
+
+# Python cache & compiled files
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+
+# Local configuration & Secrets
+.env
+
+# SQLite databases & Local Logs
+*.db
+*.log
+
+# IDE settings
+.vscode/
+.idea/
